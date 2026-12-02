@@ -534,180 +534,77 @@ const getOverallBillReport =
     };
 
 
-const updateDailyRate =
-    async (
-        rates
-    ) => {
 
-        if (
+const updateDailyRate = async (rates) => {
+    if (!rates || typeof rates !== "object") {
+        throw new ApiError(400, "Rates are required");
+    }
 
-            !rates ||
+    const days = [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday"
+    ];
 
-            typeof rates !==
-            "object"
+    const updateData = {};
 
-        ) {
+    for (const day of days) {
+        const dayRates = rates[day];
 
-            throw new ApiError(
-                400,
-                "Rates are required"
-            );
-
+        if (!dayRates || typeof dayRates !== "object") {
+            throw new ApiError(400, `${day} rates are required`);
         }
 
+        const veg = Number(dayRates.veg);
+        const nonVeg = Number(dayRates.nonVeg);
 
-        const days = [
+        // If the frontend doesn't send normal, use 100.
+        const normal =
+            dayRates.normal === undefined ||
+            dayRates.normal === null ||
+            dayRates.normal === ""
+                ? 100
+                : Number(dayRates.normal);
 
-            "monday",
-
-            "tuesday",
-
-            "wednesday",
-
-            "thursday",
-
-            "friday",
-
-            "saturday",
-
-            "sunday"
-
-        ];
-
-
-        const updateData =
-            {};
-
-
-        for (
-            const day of days
-        ) {
-
-            const dayRates =
-                rates[
-                    day
-                ];
-
-
-            if (
-
-                !dayRates ||
-
-                typeof dayRates !==
-                "object"
-
-            ) {
-
-                throw new ApiError(
-                    400,
-                    `${day} rates are required`
-                );
-
-            }
-
-
-            const veg =
-                Number(
-                    dayRates.veg
-                );
-
-
-            const nonVeg =
-                Number(
-                    dayRates.nonVeg
-                );
-
-
-            const normal =
-                Number(
-                    dayRates.normal
-                );
-
-
-            if (
-                Number.isNaN(veg) ||
-                veg < 0
-            ) {
-
-                throw new ApiError(
-                    400,
-                    `${day} Veg rate must be valid`
-                );
-
-            }
-
-
-            if (
-                Number.isNaN(nonVeg) ||
-                nonVeg < 0
-            ) {
-
-                throw new ApiError(
-                    400,
-                    `${day} Non-Veg rate must be valid`
-                );
-
-            }
-
-
-            if (
-                Number.isNaN(normal) ||
-                normal < 0
-            ) {
-
-                throw new ApiError(
-                    400,
-                    `${day} normal rate must be valid`
-                );
-
-            }
-
-
-            updateData[
-                day
-            ] = {
-
-                veg,
-
-                nonVeg,
-
-                normal
-
-            };
-
+        if (!Number.isFinite(veg) || veg < 0) {
+            throw new ApiError(400, `${day} Veg rate must be valid`);
         }
 
+        if (!Number.isFinite(nonVeg) || nonVeg < 0) {
+            throw new ApiError(400, `${day} Non-Veg rate must be valid`);
+        }
 
-        const settings =
-            await MessSettings.findOneAndUpdate(
+        if (!Number.isFinite(normal) || normal < 0) {
+            throw new ApiError(400, `${day} normal rate must be valid`);
+        }
 
-                {},
+        updateData[day] = {
+            veg,
+            nonVeg,
+            normal
+        };
+    }
 
-                {
-                    $set:
-                        updateData
-                },
+    const settings = await MessSettings.findOneAndUpdate(
+        {},
+        {
+            $set: updateData
+        },
+        {
+            returnDocument: "after",
+            upsert: true,
+            runValidators: true,
+            setDefaultsOnInsert: true
+        }
+    );
 
-                {
-                    returnDocument:
-                        "after",
+    return settings;
+};
 
-                    upsert:
-                        true,
-
-                    runValidators:
-                        true,
-
-                    setDefaultsOnInsert:
-                        true
-                }
-
-            );
-
-
-        return settings;
-
-    };
 
 
 const getDailyRate =

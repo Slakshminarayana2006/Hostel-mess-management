@@ -8,6 +8,7 @@ import {
   Alert,
   ActivityIndicator,
   TextInput,
+  Platform,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -109,6 +110,32 @@ export default function LeaveScreen() {
 
       setToDate(selectedDate);
     }
+  };
+
+  // Browser date inputs return YYYY-MM-DD. Construct dates at local
+  // midnight so comparisons and API formatting do not shift time zones.
+  const handleWebFromDateChange = (value) => {
+    if (!value) return;
+
+    const selectedDate = new Date(`${value}T00:00:00`);
+    setFromDate(selectedDate);
+
+    if (toDate && selectedDate > toDate) {
+      setToDate(null);
+    }
+  };
+
+  const handleWebToDateChange = (value) => {
+    if (!value) return;
+
+    const selectedDate = new Date(`${value}T00:00:00`);
+
+    if (fromDate && selectedDate < fromDate) {
+      window.alert("To date cannot be before From date.");
+      return;
+    }
+
+    setToDate(selectedDate);
   };
 
   const formatDate = (date) => {
@@ -281,74 +308,104 @@ export default function LeaveScreen() {
             FROM DATE
           </Text>
 
-          <TouchableOpacity
-            style={styles.dateInput}
-            onPress={() => setShowFromPicker(true)}
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name="calendar-outline"
-              size={22}
-              color="#737781"
+          {Platform.OS === "web" ? (
+            <input
+              type="date"
+              aria-label="From date"
+              value={formatDateForAPI(fromDate) || ""}
+              min={formatDateForAPI(new Date())}
+              onChange={(event) =>
+                handleWebFromDateChange(event.target.value)
+              }
+              style={styles.webDateInput}
             />
+          ) : (
+            <>
+              <TouchableOpacity
+                style={styles.dateInput}
+                onPress={() => setShowFromPicker(true)}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="calendar-outline"
+                  size={22}
+                  color="#737781"
+                />
 
-            <Text
-              style={[
-                styles.dateText,
-                !fromDate && styles.placeholderText,
-              ]}
-            >
-              {fromDate
-                ? formatDate(fromDate)
-                : "Select From Date"}
-            </Text>
-          </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.dateText,
+                    !fromDate && styles.placeholderText,
+                  ]}
+                >
+                  {fromDate
+                    ? formatDate(fromDate)
+                    : "Select From Date"}
+                </Text>
+              </TouchableOpacity>
 
-          {showFromPicker && (
-            <DateTimePicker
-              value={fromDate || new Date()}
-              mode="date"
-              display="default"
-              minimumDate={new Date()}
-              onChange={handleFromDateChange}
-            />
+              {showFromPicker && (
+                <DateTimePicker
+                  value={fromDate || new Date()}
+                  mode="date"
+                  display="default"
+                  minimumDate={new Date()}
+                  onChange={handleFromDateChange}
+                />
+              )}
+            </>
           )}
 
           <Text style={styles.label}>
             TO DATE
           </Text>
 
-          <TouchableOpacity
-            style={styles.dateInput}
-            onPress={() => setShowToPicker(true)}
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name="calendar-outline"
-              size={22}
-              color="#737781"
+          {Platform.OS === "web" ? (
+            <input
+              type="date"
+              aria-label="To date"
+              value={formatDateForAPI(toDate) || ""}
+              min={formatDateForAPI(fromDate || new Date())}
+              onChange={(event) =>
+                handleWebToDateChange(event.target.value)
+              }
+              style={styles.webDateInput}
             />
+          ) : (
+            <>
+              <TouchableOpacity
+                style={styles.dateInput}
+                onPress={() => setShowToPicker(true)}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="calendar-outline"
+                  size={22}
+                  color="#737781"
+                />
 
-            <Text
-              style={[
-                styles.dateText,
-                !toDate && styles.placeholderText,
-              ]}
-            >
-              {toDate
-                ? formatDate(toDate)
-                : "Select To Date"}
-            </Text>
-          </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.dateText,
+                    !toDate && styles.placeholderText,
+                  ]}
+                >
+                  {toDate
+                    ? formatDate(toDate)
+                    : "Select To Date"}
+                </Text>
+              </TouchableOpacity>
 
-          {showToPicker && (
-            <DateTimePicker
-              value={toDate || fromDate || new Date()}
-              mode="date"
-              display="default"
-              minimumDate={fromDate || new Date()}
-              onChange={handleToDateChange}
-            />
+              {showToPicker && (
+                <DateTimePicker
+                  value={toDate || fromDate || new Date()}
+                  mode="date"
+                  display="default"
+                  minimumDate={fromDate || new Date()}
+                  onChange={handleToDateChange}
+                />
+              )}
+            </>
           )}
 
           <Text style={styles.label}>
@@ -596,6 +653,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 15,
     marginBottom: 22,
+  },
+
+  webDateInput: {
+    width: "100%",
+    height: 58,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderWidth: 1.5,
+    borderColor: "#DFE1E8",
+    backgroundColor: "#F9FAFF",
+    borderRadius: 10,
+    fontSize: 16,
+    color: "#20242C",
+    marginBottom: 22,
+    boxSizing: "border-box",
   },
 
   dateText: {

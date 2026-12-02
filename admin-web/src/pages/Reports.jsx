@@ -941,10 +941,9 @@ export default function Report() {
 
 
           const courseMatch =
-            courseFilter ===
-              "all" ||
-            student.course ===
-              courseFilter;
+            courseFilter === "all" ||
+            String(student.course || "").trim().toLowerCase() ===
+              String(courseFilter).trim().toLowerCase();
 
 
           const branchMatch =
